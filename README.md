@@ -1,6 +1,6 @@
 # Skills
 
-Some skills I've made for coding agents.
+Some skills and subagents I've made for coding agents.
 
 ## Available skills
 
@@ -22,6 +22,19 @@ as a self-contained visual HTML guide.
 ```
 
 Each skill's `SKILL.md` describes when to use it and how it works.
+
+## Available subagents
+
+| Subagent | Description |
+| --- | --- |
+| [Simplicity Reviewer](claude/agents/simplicity-reviewer.md) | Review a finished change for the same behaviour with less code and fewer concepts. It tries each proposed cut in a scratch Git worktree and reports the measured line saving against your line estimate. Needs `git`, `rsync`, and `npx` (for `cloc`). |
+
+Copy the subagent's file into `~/.claude/agents/` for Claude Code. Claude delegates to it when a task matches its description, or you can ask for it by name:
+
+```text
+Run the simplicity-reviewer subagent against origin/main.
+Estimate: 120 lines. The change adds CSV export to the reports page.
+```
 
 ## License
 
