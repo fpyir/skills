@@ -1,103 +1,49 @@
 ---
 name: manage-pr-stack
-description: Manage PR stacks. Use when the user mentions a PR stack, stacked PRs, a Jira story used as a stack identifier, stack records, descendants, rebasing a stack, force-pushing stack branches, importing GitHub PRs into a stack, or updating stack state across GitHub, Jira, local git, and durable stack files.
+description: Inspect, navigate, update, publish, restructure or merge one GitHub PR stack or a local gh-stack chain. Use for stacked pushes, review fixes, descendant rebases, Jira selectors and private handoffs.
 ---
 
-# Manage PR Stack
+# Manage a PR stack
 
-## Overview
+Run [stack.py](stack.py) by absolute path from the target clone. See the [command reference](docs/cli-reference.md) for arguments, publication metadata and recovery. For an overview across repositories use [list-pr-stacks](../list-pr-stacks/SKILL.md).
 
-Use this skill to coordinate stacked PR work through structured stack records in this skill directory. The canonical records live in `stacks/*.toml`, with append-only event history in matching `stacks/*.events.jsonl` files.
+## Find the work
 
-The stack files are durable coordination state, not a live mirror of GitHub, Jira, or local git. GitHub, Jira, and local git remain authoritative for current external facts when a requested operation depends on them.
+1. Run `python3 <skill-dir>/stack.py show <selector> --json`. Omit the selector for the current branch. Use the PR URL or `--repo owner/name` outside the target checkout.
+2. Use Jira only for discovery. If a story does not identify the work, expand it to child keys with the Jira connector and look those up. Keep stacks separate even when they share a ticket. Ask which stack if several match. Ask which layer only for a layer-specific operation.
+3. Inspect GitHub order, live bases, heads and local tracking. If the orders disagree, show both and ask which to keep. Review the selected PR against its live base. A merged parent can still have a position.
+4. For edits, run `gh stack checkout <PR-URL> --print-path` and work in the returned checkout. Navigate with `gh stack up`, `down`, `bottom` or `top`. Keep read-only requests in the original checkout.
 
-Use `stack.py` as the normal interface for reading and updating stack records. Direct TOML or JSONL edits are a fallback for careful repairs that the CLI cannot express.
+## Choose the operation
 
-## Package Files
+| Request | Command after `python3 <skill-dir>/stack.py` |
+| --- | --- |
+| Update the stack from its latest trunk | `update stack:7` |
+| I pushed PR 42, update its descendants | `update stack:7 --after pr:42` |
+| Push a fix to PR 42 | `push pr:42` |
+| Merge through PR 42 | `merge pr:42` |
+| Merge every open PR | `merge stack:7` |
 
-- `stack.py`: CLI for stack discovery, inspection, validation, topology updates, event logging, and GitHub PR import.
-- `docs/storage-format.md`: TOML stack and JSONL event-log format reference.
-- `docs/cli-reference.md`: command reference and examples for `stack.py`.
-- `stacks/*.toml`: ignored local stack records for real current work.
-- `stacks/*.events.jsonl`: ignored local event logs for real current work.
-- `examples/*.toml`: tracked example stack records.
-- `examples/*.events.jsonl`: tracked example event logs.
-- `scripts/stack-rebase`: helper for dry-running, rebasing, and force-pushing linear PR stack branches with explicit `--onto` boundaries and `--force-with-lease`.
+Use `push` for every requested agent push to a stacked PR, including [review fixes](../review-pr-feedback/SKILL.md). It pushes the selected head and propagates once through the tip. Never feed the resulting batch back into `push`. Wait for a request after a manual push.
 
-## Core Rules
+Run the command with `--preview` first. Show the affected branches, local commits to publish, deferred paths and any proposed links. A clear request authorizes the operation, including necessary rewrites of the user's own branches. Ask once for all affected teammates' branches and mixed-author links. Pass `--allow-others` only after permission. Recheck the scope if heads change.
 
-- Prefer `stack.py` for every stack read or write. It understands selectors, validates topology, appends events, and keeps TOML rendering consistent. See `docs/cli-reference.md` for command details.
-- Preserve real stack data under `stacks/`. That directory is ignored by git because it contains the user's current local state.
-- Do not store transient execution plans in stack files. Store current topology in TOML and durable history in the event log. See `docs/storage-format.md` for the storage contract.
-- Do not add compatibility layers, legacy fields, or references to previous formats unless the user explicitly asks.
-- Do not refresh external state on first read without a concrete reason. Refresh GitHub, Jira, origin, or local git when the user's request depends on current state, local refs are stale, topology is ambiguous, or a remote operation is about to be performed.
-- A direct command such as "rebase the PR for DEL-1878 and rebase the rest of the stack" counts as approval to fetch, inspect current remote state, rebase affected branches, resolve straightforward conflicts, and force-push rebased branches when that is necessary to complete the requested stack operation.
-- A direct command such as "I've just pushed a minor adjustment to del-1876; update the PR stack" means propagate the parent branch change through descendants: fetch, identify descendants, rebase in order, resolve straightforward conflicts, force-push rebased descendants, and record what changed.
-- Treat "update the PR stack" as an operational request to make the stack current. Treat "update the stack record", "update the stack file", or "record this" as a record-only request.
-- Stop and ask before continuing if a rebase conflict is non-trivial, the worktree is dirty with unrelated changes, observed branch topology differs from the stack record, the operation would affect branches outside the requested stack, or the command's intent is ambiguous.
-- Do not transition Jira, request reviewers, change GitHub PR bases, merge PRs, or post Slack messages unless the user explicitly requests that external write.
-- Use the existing workflow skills for phase-specific work: `implement-ticket`, `raise-my-pr`, `review-pr-feedback`, and `prepare-review-request`.
+For a merge, show every PR through the target. Use squash by default. Honor a requested method, repository restrictions and the merge queue. Report queued work separately. Read back the survivors' live bases before updating them.
 
-## Common Workflows
+## Publish or restructure
 
-### Locate A Stack
+Start a local stack with `gh stack init --base <trunk> <bottom>`. Add layers with `gh stack add <branch>`. Keep local tracking changes in the extension.
 
-1. Extract Jira story keys, implementation ticket IDs, PR numbers, PR URLs, and branch names from the request.
-2. Use `python3 stack.py find <query>` with the most specific identifier first.
-3. If exactly one stack matches, use it.
-4. If multiple stacks match, show candidates and ask the user to choose.
-5. If no stack exists and the user asked to create one, use `add-stack`. Otherwise ask whether to create it.
+Prepare titles, descriptions, labels and assignees using the repository template and raise-my-pr conventions. Use a ticket prefix when clear. Mark finished layers ready and unfinished ones draft unless directed otherwise. Preview the complete proposal together, including old and new order, bases, temporary retargets, creates, pushes, closures and replacement stacks. A clear request authorizes the necessary PRs and stack recreation. Publish immediately after showing the proposal.
 
-### Read Stack Context
+For a split, prepare the selected commits or hunks and keep the original PR with its main purpose. Ask if that purpose is unclear. For a fold, name the destination whose discussion survives. If asked to drop a layer, clarify where its work belongs.
 
-1. Use `show` for topology and PR URLs when present.
-2. Use `tip` when deciding where a new PR should be based.
-3. Use `descendants` when a parent changed, merged, or needs rebasing.
-4. Use `validate` before acting on topology.
-5. Query GitHub, Jira, origin, or local git only when current external facts matter.
+## Finish or recover
 
-### Add Or Update A PR
+Resolve straightforward conflicts in the owning checkout. Pause for judgment on committed changes and hold descendant pushes. The parent fix can stand. Follow the [recovery commands](docs/cli-reference.md#recover-an-operation) printed for the failed step.
 
-1. Prefer `import-pr` when a GitHub PR already exists and `gh` is available.
-2. Use `add-to-stack` when the user supplies the needed PR identity and branch. Include `--github-pr` only when a GitHub PR already exists.
-3. Use `--parent` and `--base-ref` only for non-tip insertion or explicit topology repairs.
-4. Validate after mutation.
-5. Do not add Jira status, reviewers, CI state, merge commits, branch deletion state, or workflow phase fields.
+Report what changed, any replacement number, checks, reviews, local edits and outstanding work. Monitor CI only on request.
 
-### Mark A Parent Merged
+In the final reply, name every branch in `deferred` and give the worktree path where uncommitted edits blocked the update. Run `git merge-base --is-ancestor <parent-sha> <first-deferred-branch>` using the parent's current head (published SHA for a PR). If the branch is behind, say to commit or stash the edits, then rebase the branch onto its named parent and replay the layers above it.
 
-1. Confirm whether the user wants a record-only update or actual GitHub/local branch work.
-2. If record-only, use `mark-merged <stack> <target> --base <ref>`.
-3. If descendants need rebasing, use `descendants` and `rebase-plan`, then perform the stack rebase workflow if authorized.
-4. Record an event describing completed durable work.
-
-### Propagate A Pushed Parent Change
-
-Use this when the user says a branch was pushed or adjusted and asks to update the PR stack.
-
-1. Locate and validate the stack.
-2. Fetch origin and inspect local/remote refs for the changed branch and descendants.
-3. Identify descendants with `descendants`.
-4. Generate a `rebase-plan` from the changed PR onto the requested or inferred parent.
-5. Dry-run `scripts/stack-rebase`.
-6. Rebase each descendant in order and force-push because the user requested stack propagation.
-7. Stop and ask if conflicts are non-trivial, a descendant branch is missing, the local worktree contains unrelated dirty changes, or observed topology differs from the stack record.
-8. Append a concise event naming the changed parent and rebased descendant range.
-
-### Prepare A Stack Operation
-
-Use this for rebases, force-pushes, changing PR bases, or stack-wide sync work.
-
-1. Locate the stack, validate it, and gather the external facts needed for the operation.
-2. If the user directly requested the operation, proceed without asking for second approval when topology is clear and conflicts are straightforward.
-3. Present the proposed operation before acting when the request is exploratory, broad, ambiguous, or risky.
-4. Include affected PRs, branch/base sequence, expected force-pushes, and risks when proposing or reporting the operation.
-5. Stop and ask if conflicts are non-trivial, branch topology does not match the stack record, or any affected branch is outside the requested stack.
-6. After approved or directly requested work is complete, update durable stack state and append an event.
-
-### Coordinate With Other Skills
-
-- After `raise-my-pr`, use `import-pr` or `add-to-stack` for the matching PR.
-- Before `implement-ticket`, read stack context if the ticket appears in a stack and surface parent/descendant constraints.
-- After `review-pr-feedback`, record durable stack history only if the feedback caused a meaningful stack state change.
-- After `prepare-review-request`, record durable stack history only if there is useful handoff context.
+Save a private note when asked or when a consequential decision would otherwise be lost. Keep notes out of PR bodies and comments.

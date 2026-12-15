@@ -1,4 +1,4 @@
 interface:
   display_name: "Manage PR Stack"
-  short_description: "Maintain PR stack records."
-  default_prompt: "Find the relevant PR stack by searching ticket IDs and branch names, refresh state when needed, propagate pushed parent-branch changes through descendants, and update durable stack state."
+  short_description: "Inspect, update and publish GitHub PR stacks"
+  default_prompt: "Use $manage-pr-stack to show the current stack and preview a full update."

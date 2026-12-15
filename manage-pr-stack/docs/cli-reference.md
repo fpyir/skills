@@ -1,162 +1,69 @@
-# PR Stack CLI Reference
+# PR stack CLI
 
-Run the CLI from the skill directory:
+Run `python3 /path/to/manage-pr-stack/stack.py COMMAND` in the target clone. Use a GitHub.com `origin`, Python 3.11+, Git, authenticated `gh` and gh-stack v0.3.0. Use `--json` after the command for structured output. Errors exit nonzero. A failed listing can still include partial results.
 
-```bash
-cd manage-pr-stack
-python3 stack.py list
-```
+## Selectors and reads
 
-The default stack directory is `./stacks` relative to the skill directory.
-
-Use `--stacks-dir PATH` for examples, tests, or temporary fixtures:
+Use a GitHub PR URL, `pr:42`, `stack:7`, a branch or a whole Jira key. Omit a single-stack selector to use the current branch. Numbers are scoped to the clone or `--repo owner/name`.
 
 ```bash
-python3 stack.py --stacks-dir examples list
+python3 stack.py list --limit 10 --repo owner/name
+python3 stack.py show ABC-12
+python3 stack.py show pr:42 --json
+python3 stack.py note pr:42 "Wait for the schema change before merging."
+python3 stack.py history stack:7
 ```
 
-Use global `--json` before the command when structured output is useful:
+`list` sorts stacks with an open PR by the signed-in user by the latest activity across all members. The local section covers the clone's linked worktrees. `show` includes the latest private note. The user-only database at `~/.local/state/pr-stacks/history.sqlite3` follows a published stack across clones and replacement numbers on this machine. Local histories belong to the Git common directory and bottom branch.
+
+## Updates and merges
 
 ```bash
-python3 stack.py --json show ABC-123
+python3 stack.py update stack:7 --preview
+python3 stack.py update stack:7 --after pr:42 --preview
+python3 stack.py push pr:42 --preview
+python3 stack.py merge pr:42 --method squash --preview
 ```
 
-Stack selectors can be the stack id, filename, filename stem, or a direct TOML path. PR selectors can be a PR id, ticket, branch, or GitHub PR number when present; `descendants` and `rebase-plan` also accept `stack-base`.
+Remove `--preview` to execute the displayed scope. Fetch missing objects with `git fetch origin` before previewing. Only use `--allow-others` after permission for the displayed branches and links.
 
-## Read Commands
+A full update starts at trunk. `--after` fixes the selected published head. `push` first publishes that PR's committed work. Both continue through all descendants. Updates include local commits on open PRs and link an unambiguous, wholly owned PR chain. A dirty unpublished layer defers that layer and everything above it. Clean unpublished layers stay local.
+
+A PR selects a merge through that layer. A stack number selects all open members. Methods are `squash`, `merge` and `rebase`.
+
+## Publication and restructuring
+
+Pass a JSON file keyed by new PR branch. Set `assignee` to a login, `@me` or an empty string. Use an empty list for no labels.
+
+```json
+{
+  "fixes": {
+    "title": "[ABC-12] Preserve the selected row",
+    "body": "Keep selection after sorting. Tested with the table suite.",
+    "labels": ["bugfix"],
+    "assignee": "@me",
+    "draft": false
+  }
+}
+```
+
+These commands illustrate separate operations. Include metadata for every new PR through the last published branch. Leave any unpublished suffix out of the file.
 
 ```bash
-python3 stack.py list
-python3 stack.py show ABC-123
-python3 stack.py find ABC-124
-python3 stack.py tip ABC-123
-python3 stack.py descendants ABC-123 ABC-124
+python3 stack.py publish fixes --metadata prs.json --preview
+python3 stack.py insert fixes --after pr:42 --metadata prs.json --preview
+python3 stack.py reorder stack:7 pr:41 pr:43 pr:42 local-tip --preview
+python3 stack.py split pr:42 --before extraction --cut HEAD~2 --metadata extraction.json --preview
+python3 stack.py fold pr:42 --into pr:43 --preview
 ```
 
-- `list`: stack id, title, repo, PR count, and tip branch.
-- `show <stack>`: PRs in stack order with tickets, branch, parent, base ref, and GitHub PR URL when present.
-- `find <query>`: search stack id, title, filename, PR id, ticket, branch, and GitHub PR number when present.
-- `tip <stack>`: current stack tip.
-- `descendants <stack> <pr-or-branch>`: downstream PRs in stack order.
+For an insert below a published child, prepare a branch with commits based on the chosen parent. A local tip can start empty. Reorder every active layer exactly once. For a split, `--cut` is the last commit of the extracted prefix. For a hunk selection, prepare that prefix as commits first. The remaining commits keep the source PR.
 
-Use `--json` for automation:
+A reorder can temporarily retarget a PR to trunk. Otherwise GitHub can mark it merged when the old base gains its head. The final order determines the new bases. A fold closes the source after verifying the destination.
 
-```bash
-python3 stack.py --json descendants ABC-123 ABC-124
-```
+## Recover an operation
 
-## Validation
-
-Validate before and after non-trivial changes:
-
-```bash
-python3 stack.py validate ABC-123
-```
-
-Validation checks:
-
-- schema version and required `[stack]`, `[repo]`, and `[[prs]]` fields
-- duplicate PR ids, branches, and present GitHub PR numbers
-- parent references
-- `base_ref` values against stack base or known PR branches
-- event log JSONL shape
-- event `pr_ids` against known PR ids or tickets
-
-If validation fails, fix the stack record before using it for branch operations. Do not proceed with rebases or force-pushes from an invalid topology unless the user explicitly accepts the risk.
-
-## Mutation Commands
-
-Create a stack:
-
-```bash
-python3 stack.py add-stack \
-  --id ABC-123 \
-  --title "Build todo app with stacked PRs" \
-  --github example-org/todo-app \
-  --workspace /Users/you/code/todo-app \
-  --base-ref main
-```
-
-Append a new PR at the top of a stack:
-
-```bash
-python3 stack.py add-to-stack ABC-123 \
-  --title "Add todo list UI with create and toggle" \
-  --ticket ABC-125 \
-  --branch your-name/abc-125-todo-list-ui \
-  --notes "Durable context only."
-```
-
-By default, `add-to-stack` uses the current stack tip as parent and the tip branch as base ref. Use `--parent` and `--base-ref` only when adding a PR that is not based on the current tip. Add `--github-pr` only when a GitHub PR already exists for the branch.
-
-Import or refresh a PR from GitHub:
-
-```bash
-python3 stack.py import-pr ABC-123 43
-```
-
-`import-pr` uses `gh pr view` and the stack's `[repo].github`. It fails without editing if `gh` is unavailable, GitHub metadata is incomplete, or a new PR is not based on the current stack tip.
-
-If the branch already exists in the stack without `github_pr`, `import-pr` refreshes that entry with the GitHub PR number and metadata.
-
-Record an event without changing topology:
-
-```bash
-python3 stack.py record-event ABC-123 \
-  --kind refresh \
-  --summary "Checked GitHub PR bases and local refs." \
-  --pr ABC-124 \
-  --notes "No topology changes."
-```
-
-Mark a PR as merged in the stack record:
-
-```bash
-python3 stack.py mark-merged ABC-200 ABC-201 --base main --notes "Squash-merged upstream."
-```
-
-`mark-merged` retargets immediate descendants' `base_ref` to `--base`, appends a merge event, and can append durable notes to the merged PR. It does not merge the PR, delete branches, store merge commits, update reviewers, or transition issue tracker tickets.
-
-## Rebase Planning
-
-Use `rebase-plan` to generate input for `scripts/stack-rebase`. It performs no git operations:
-
-```bash
-python3 stack.py rebase-plan ABC-123 --from ABC-124 --onto origin/main
-```
-
-The text output is TSV shaped as:
-
-```text
-branch<TAB>new_parent<TAB>old_parent
-branch<TAB>new_parent
-```
-
-For operational rebases:
-
-1. Locate and validate the stack.
-2. Fetch the repo and inspect current refs when needed.
-3. Generate a rebase plan from the affected PR or `stack-base`.
-4. Dry-run with `scripts/stack-rebase`.
-5. Execute and push only when the dry-run is clean and the user's request authorizes the operation.
-6. Record a concise event after successful work.
-
-Example:
-
-```bash
-python3 stack.py rebase-plan ABC-123 --from ABC-124 --onto origin/main > /tmp/stack.tsv
-./scripts/stack-rebase \
-  --repo /Users/you/code/todo-app \
-  --fetch \
-  --plan /tmp/stack.tsv
-```
-
-When the dry-run is clean and execution is authorized:
-
-```bash
-./scripts/stack-rebase \
-  --repo /Users/you/code/todo-app \
-  --plan /tmp/stack.tsv \
-  --execute \
-  --push
-```
+- After a lease rejection, fetch and preview again. A rejected atomic push changes no member of the batch.
+- For a rebase conflict use the reported checkout. Resolve and stage the files, then use `gh stack rebase --continue` or `git rebase --continue` with the command that started the rebase. Use its `--abort` to cancel. Run `python3 stack.py restore` after completion or abort, then preview the remaining work.
+- A failed stash restore keeps its recovery ref and SHA. Inspect the index, files and stash before resolving. Never reapply over existing edits. Remove only the reported pin after verification. Successful restores keep the ordinary Git stash entry.
+- For interrupted publication run `python3 stack.py resume --preview` in the same clone. Check the order and approvals, then run `python3 stack.py resume`. It compares live refs, PRs and membership against the plan pinned in Git. Stop on locked members or unexpected changes. Keep the recovery refs until verification succeeds.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review PR Feedback"
+  short_description: "Synthesize PR feedback and implement fixes"
+  default_prompt: "Use $review-pr-feedback to group feedback on the current PR, implement approved fixes and validate them."
