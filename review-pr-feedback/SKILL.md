@@ -13,7 +13,7 @@ Use this skill for the second-pass implementation phase of a PR. Gather all rele
 
 - Preserve user work. Inspect the worktree before editing and do not revert unrelated changes.
 - Do not maintain backwards compatibility unless the user explicitly requests it.
-- If a change touches persisted data, migrations, serialized formats, API contracts with stored clients, or saved drawing/state upgrades, stop and ask the user how to handle compatibility.
+- If a change touches persisted data, migrations, serialized formats or API contracts with stored clients, stop and ask the user how to handle compatibility.
 - Ask before resolving review threads, dismissing comments, marking CI as ignored or force-pushing outside the requested stack operation.
 - Prefer connector tools for GitHub/Jira/Slack when available. Use `gh` for GitHub details when connector coverage is insufficient, especially for unresolved review threads.
 
@@ -22,7 +22,7 @@ Use this skill for the second-pass implementation phase of a PR. Gather all rele
 1. Identify the PR.
    - Use the current branch unless the user provides a PR URL or number.
    - Confirm the repository root, current branch, dirty state, and PR base.
-   - If there is no PR yet, say so and offer to use `raise-my-pr` after the implementation is ready.
+   - If there is no PR yet, say so and offer to open one when the implementation is ready.
 
 2. Gather feedback.
    - Read unresolved GitHub review threads and inline comments.
@@ -48,9 +48,7 @@ Use this skill for the second-pass implementation phase of a PR. Gather all rele
    - Keep each commit-sized batch focused on related findings.
 
 6. Validate.
-   - Run focused tests, lint, format, and typecheck commands appropriate to the files touched.
-   - Prefer package-level commands from the affected package when the repository provides them.
-   - If `vue-tsc` crashes with `Cannot read properties of undefined (reading 'flags')`, follow the repository's AGENTS.md triage steps before treating it as a code issue.
+   - Run the repository's test, lint, formatting and typecheck commands relevant to the changed files. Prefer package-level commands when available.
 
 7. Commit and push only when requested.
    - If the user asks to commit, use the `commit` skill.

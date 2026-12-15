@@ -34,7 +34,7 @@ For a merge, show every PR through the target. Use squash by default. Honor a re
 
 Start a local stack with `gh stack init --base <trunk> <bottom>`. Add layers with `gh stack add <branch>`. Keep local tracking changes in the extension.
 
-Prepare titles, descriptions, labels and assignees using the repository template and raise-my-pr conventions. Use a ticket prefix when clear. Mark finished layers ready and unfinished ones draft unless directed otherwise. Preview the complete proposal together, including old and new order, bases, temporary retargets, creates, pushes, closures and replacement stacks. A clear request authorizes the necessary PRs and stack recreation. Publish immediately after showing the proposal.
+Follow the repository's PR template and conventions for titles, descriptions, labels and assignees when available. Mark finished layers ready and unfinished ones draft unless directed otherwise. Preview the complete proposal together, including old and new order, bases, temporary retargets, creates, pushes, closures and replacement stacks. A clear request authorizes the necessary PRs and stack recreation. Publish immediately after showing the proposal.
 
 For a split, prepare the selected commits or hunks and keep the original PR with its main purpose. Ask if that purpose is unclear. For a fold, name the destination whose discussion survives. If asked to drop a layer, clarify where its work belongs.
 
