@@ -7,12 +7,17 @@ Some skills and subagents I've made for coding agents.
 | Skill | Description |
 | --- | --- |
 | [Field Guide Explainer](field-guide-explainer/) | Create self-contained HTML explainers with forest-green panels, editorial typography, annotated examples, and interactive diagrams. Includes a starter page, a design-system reference, and a complete IFC example. |
-| [Manage PR Stack](manage-pr-stack/) | Coordinate stacked pull requests across GitHub, Jira, and local Git using durable stack records, a Python CLI, and a rebase helper. |
-| [List PR Stacks](list-pr-stacks/) | List Manage PR Stack's stack records, most recently active first, as a Markdown table. Install it next to `manage-pr-stack`. |
+| [Manage PR Stack](manage-pr-stack/) | Inspect, update, publish, restructure and merge GitHub PR stacks. |
+| [List PR Stacks](list-pr-stacks/) | Find active GitHub stacks and unpublished layers in linked worktrees. |
+| [Review PR Feedback](review-pr-feedback/) | Triage feedback, implement fixes and propagate requested pushes through a stack. |
 
 ## Usage
 
 Copy the complete directory for the skill you want into your coding agent's skills directory. Keep its supporting assets, references, and scripts alongside `SKILL.md`.
+
+Install the three PR skills side by side. They share [one CLI](manage-pr-stack/docs/cli-reference.md). Use Python 3.11 or later, Git, an authenticated GitHub CLI and [gh-stack v0.3.0](https://github.com/github/gh-stack/releases/tag/v0.3.0). Run `gh extension install github/gh-stack --pin v0.3.0` for a new installation.
+
+Run `python3 -m unittest discover -s manage-pr-stack/tests` before changing the extension version. Check that `list` shows unpublished branches from another worktree. Enumeration reads the extension's internal catalogue.
 
 For example, invoke Field Guide Explainer with:
 
