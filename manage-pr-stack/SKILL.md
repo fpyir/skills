@@ -42,4 +42,8 @@ For a split, prepare the selected commits or hunks and keep the original PR with
 
 Resolve straightforward conflicts in the owning checkout. Pause for judgment on committed changes and hold descendant pushes. The parent fix can stand. Follow the [recovery commands](docs/cli-reference.md#recover-an-operation) printed for the failed step.
 
-Report what changed, any replacement number, checks, reviews, local edits and outstanding work. Monitor CI only on request. Save a private note when asked or when a consequential decision would otherwise be lost. Keep notes out of PR bodies and comments.
+Report what changed, any replacement number, checks, reviews, local edits and outstanding work. Monitor CI only on request.
+
+In the final reply, name every branch in `deferred` and give the worktree path where uncommitted edits blocked the update. Run `git merge-base --is-ancestor <parent-sha> <first-deferred-branch>` using the parent's current head (published SHA for a PR). If the branch is behind, say to commit or stash the edits, then rebase the branch onto its named parent and replay the layers above it.
+
+Save a private note when asked or when a consequential decision would otherwise be lost. Keep notes out of PR bodies and comments.
