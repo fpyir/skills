@@ -57,7 +57,9 @@ class Propagation(unittest.TestCase):
             git("add", "one", cwd=path)
             (path / "one").write_text("unstaged")
             (path / "loose").write_text("untracked")
-        self.assertIn(local[:7], str(self.update(push=True, preview=True)["commits"]))
+        preview = self.update(push=True, preview=True)
+        self.assertIn(local[:7], str(preview["commits"]))
+        self.assertEqual(preview["rebases"], ["three", "four"])
         self.assertEqual(self.remote("two"), self.before["two"])
         result = self.update(push=True)
         self.assertEqual(result["pushes"], ["two", "three", "four"])
@@ -159,6 +161,21 @@ class Propagation(unittest.TestCase):
         self.update()
         self.assertEqual(self.remote("four"), resolved)
         self.assertEqual(self.remote("four~3"), parent)
+
+    def test_stack_rebased_twice_locally_is_pushed_as_it_is(self):
+        git("worktree", "remove", str(self.two))
+        for file in ("two", "later"):
+            git("switch", "main")
+            self.commit("trunk", file)
+            git("push", "origin", "main")
+            git("rebase", "-Xtheirs", "--update-refs", "main", "four")
+        heads = {name: ref(name) for name in self.before}
+        preview = self.update(None, preview=True)
+        self.assertEqual(preview["pushes"], list(heads))
+        self.assertEqual(preview["rebases"], [])
+        self.update(None)
+        self.assertEqual({name: self.remote(name) for name in heads}, heads)
+        self.assertEqual({name: ref(name) for name in heads}, heads)
 
     def test_squash_merge_replays_the_first_survivor_onto_its_live_base(self):
         git("switch", "main")

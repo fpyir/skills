@@ -97,10 +97,13 @@ def _source(layer: Layer) -> tuple[str, str | None]:
     if fork == local:
         return remote, None
     entries = git("reflog", "show", "--format=%H %gs", f"refs/heads/{layer.branch}").splitlines()
+    head = local
     for entry, previous in zip(entries, entries[1:]):
         sha, _, action = entry.partition(" ")
-        if action.startswith("rebase (finish)") and _ancestor(sha, local) and _ancestor(remote, previous.split()[0]):
-            return local, None
+        if action.startswith(("rebase (finish)", "rewritten during rebase")) and _ancestor(sha, head):
+            head = previous.split()[0]
+            if _ancestor(remote, head):
+                return local, None
     return remote, fork
 
 
@@ -188,6 +191,7 @@ def _plan(stack: Stack, after: int | None, push: bool, preview: bool):
     result = {
         "branches": [step.layer.branch for step in plan], "commits": commits,
         "deferred": deferred, "pushes": pushes, "approval": approval,
+        "rebases": [step.layer.branch for step in plan if step.rewrite or step.fork],
         "paths": {name: path for name, path in paths.items() if name in dirty or name in deferred},
     }
     return plan, fetched, result
@@ -366,7 +370,7 @@ def update(stack: Stack, after: int | None, *, push: bool, preview: bool, allow_
     for step in plan:
         if ref(_STASH + step.layer.branch):
             raise RuntimeError(f"Pending edits on {step.layer.branch}. Run stack.py restore first.")
-    changes_checkout = any(step.rewrite or step.fork or step.source != step.layer.local for step in plan)
+    changes_checkout = result["rebases"] or any(step.source != step.layer.local for step in plan)
     stashes = {}
     try:
         for step in plan:

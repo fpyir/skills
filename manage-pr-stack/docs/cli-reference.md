@@ -27,7 +27,7 @@ python3 stack.py merge pr:42 --method squash --preview
 
 Remove `--preview` to execute the displayed scope. Fetch missing objects with `git fetch origin` before previewing. Only use `--allow-others` after permission for the displayed branches and links.
 
-A full update starts at trunk. `--after` fixes the selected published head. `push` first publishes that PR's committed work. Both continue through all descendants. Updates include local commits on open PRs and link an unambiguous, wholly owned PR chain. A dirty unpublished layer defers that layer and everything above it. Clean unpublished layers stay local.
+A full update starts at trunk. `--after` fixes the selected published head. `push` first publishes that PR's committed work. Both continue through all descendants. Updates include local commits on open PRs and link an unambiguous, wholly owned PR chain. A branch rebased locally from its published head, once or more with `git rebase`, `git rebase --update-refs` or `gh stack rebase`, replaces that head. If it already contains its new parent, it is pushed as it is. `rebases` lists the branches the update rebases. Every other branch in `pushes` goes up unchanged. A dirty unpublished layer defers that layer and everything above it. Clean unpublished layers stay local.
 
 A PR selects a merge through that layer. A stack number selects all open members. Methods are `squash`, `merge` and `rebase`.
 
