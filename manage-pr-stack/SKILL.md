@@ -26,7 +26,7 @@ Run [stack.py](stack.py) by absolute path from the target clone. See the [comman
 
 Use `push` for every requested agent push to a stacked PR, including [review fixes](../review-pr-feedback/SKILL.md). It pushes the selected head and propagates once through the tip. Never feed the resulting batch back into `push`. Wait for a request after a manual push.
 
-Run the command with `--preview` first. Show the affected branches, local commits to publish, deferred paths and any proposed links. A clear request authorizes the operation, including necessary rewrites of the user's own branches. Ask once for all affected teammates' branches and mixed-author links. Pass `--allow-others` only after permission. Recheck the scope if heads change.
+Run the command with `--preview` first. Show the affected branches, which of them are rebased and which are pushed as they are, local commits to publish, deferred paths and any proposed links. A clear request authorizes the operation, including necessary rewrites of the user's own branches. Ask once for all affected teammates' branches and mixed-author links. Pass `--allow-others` only after permission. Recheck the scope if heads change.
 
 For a merge, show every PR through the target. Use squash by default. Honor a requested method, repository restrictions and the merge queue. Report queued work separately. Read back the survivors' live bases before updating them.
 
