@@ -14,10 +14,20 @@ My personal instructions, skills and subagents for coding agents.
 | [Manage PR Stack](manage-pr-stack/) | Inspect, update, publish, restructure and merge GitHub PR stacks. |
 | [List PR Stacks](list-pr-stacks/) | Find active GitHub stacks and unpublished layers in linked worktrees. |
 | [Review PR Feedback](review-pr-feedback/) | Triage feedback, implement fixes and propagate requested pushes through a stack. |
+| [Service Design](service-design/) | Design, implement, call and review TypeScript services using a shared standard for contracts, data ownership and tests. |
 
 ## Usage
 
 Copy the complete directory for the skill you want into your coding agent's skills directory. Keep its supporting assets, references, and scripts alongside `SKILL.md`.
+
+You can also install a single skill with the [Skills CLI](https://github.com/vercel-labs/skills). Run the first command in a project to share Service Design with the team, or the second for your own use across projects.
+
+```sh
+npx skills add fpyir/skills --skill service-design --project
+npx skills add fpyir/skills --skill service-design --global
+```
+
+Service Design follows explicit project standards and supplies defaults where the project is silent. In Codex, try `Use $service-design to review the checkout service and its callers in this diff.` In Claude Code, start with `/service-design`.
 
 Install the three PR skills side by side. They share [one CLI](manage-pr-stack/docs/cli-reference.md). Use Python 3.11 or later, Git, an authenticated GitHub CLI and [gh-stack v0.3.0](https://github.com/github/gh-stack/releases/tag/v0.3.0). Run `gh extension install github/gh-stack --pin v0.3.0` for a new installation.
 

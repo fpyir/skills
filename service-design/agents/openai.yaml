@@ -1,0 +1,4 @@
+interface:
+  display_name: "Service Design"
+  short_description: "Design, use and review TypeScript application services"
+  default_prompt: "Use $service-design to review the service and its callers in this diff."
