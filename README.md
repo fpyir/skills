@@ -1,6 +1,10 @@
 # Skills
 
-Some skills and subagents I've made for coding agents.
+My personal instructions, skills and subagents for coding agents.
+
+## Personal instructions
+
+[My Codex AGENTS.md](codex/AGENTS.md) covers how I plan, write, verify and review code. Copy the sections you want into `~/.codex/AGENTS.md`. Adjust the AWS and GitHub CLI rules for your setup. The review and pstack sections assume you have `simplicity-reviewer` and pstack installed.
 
 ## Available skills
 
