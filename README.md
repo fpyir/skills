@@ -23,11 +23,15 @@ Copy the complete directory for the skill you want into your coding agent's skil
 You can also install a single skill with the [Skills CLI](https://github.com/vercel-labs/skills). Run the first command in a project to share Service Design with the team, or the second for your own use across projects.
 
 ```sh
-npx skills add fpyir/skills --skill service-design --project
+npx skills add fpyir/skills --skill service-design
 npx skills add fpyir/skills --skill service-design --global
 ```
 
-Service Design follows explicit project standards and supplies defaults where the project is silent. In Codex, try `Use $service-design to review the checkout service and its callers in this diff.` In Claude Code, start with `/service-design`.
+In Codex, try `Use $service-design to review the checkout service and its callers in this diff.` In Claude Code, start with `/service-design`.
+
+Service Design reads `docs/standards/service_design.md` in the target repository when present, even with a global install. If your standard lives elsewhere, point to it from your repository's agent instructions. Project rules take precedence over the skill's defaults. For example, a team could require broader reviews.
+
+> For every service change, review the entire affected service and its tests. Report existing violations separately from regressions.
 
 Install the three PR skills side by side. They share [one CLI](manage-pr-stack/docs/cli-reference.md). Use Python 3.11 or later, Git, an authenticated GitHub CLI and [gh-stack v0.3.0](https://github.com/github/gh-stack/releases/tag/v0.3.0). Run `gh extension install github/gh-stack --pin v0.3.0` for a new installation.
 
