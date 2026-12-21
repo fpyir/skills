@@ -11,9 +11,10 @@ name doesn't end in `Service`. Trace the actual operation before deciding where 
 
 ## Establish the local rules
 
-Read the target repository's instructions and any service standard they identify. Follow explicit local
-rules where they differ from these defaults. If the repository has its own service workflow for the
-task, use it and consult this one only for gaps. Existing code may be what the user wants to change.
+Read the target repository's instructions and any service standard they identify. Also read
+`docs/standards/service_design.md` from the repository root if present. Follow the project's
+rules, including its review scope, over the defaults here and examples in existing code.
+If the project has its own service workflow, use this skill only to fill gaps.
 
 Inspect the nearest package, a caller, an implementation and its tests where available. Identify the
 actual storage, identity, error, wiring and test conventions. In a new project use the defaults below.
